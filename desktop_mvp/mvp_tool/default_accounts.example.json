@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Example user",
+    "ac": "example_account",
+    "pw": "example_password",
+    "notes": "Replace with local data only. Do not commit real credentials."
+  }
+]
