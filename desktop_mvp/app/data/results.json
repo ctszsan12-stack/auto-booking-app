@@ -1,0 +1,38 @@
+[
+  {
+    "id": "res_1",
+    "time": "2026-05-21 06:50:01",
+    "type": "測試",
+    "device": "右上",
+    "status": "成功",
+    "duration_ms": 152,
+    "note": "測試執行一次"
+  },
+  {
+    "id": "res_2",
+    "time": "2026-05-21 06:45:00",
+    "type": "排程執行",
+    "device": "中上",
+    "status": "成功",
+    "duration_ms": 318,
+    "note": "自動登入成功"
+  },
+  {
+    "id": "res_3",
+    "time": "2026-05-21 06:40:00",
+    "type": "排程執行",
+    "device": "左下",
+    "status": "失敗",
+    "duration_ms": null,
+    "note": "密碼錯誤"
+  },
+  {
+    "id": "res_4",
+    "time": "2026-05-21 06:35:00",
+    "type": "測試",
+    "device": "右下",
+    "status": "警告",
+    "duration_ms": 168,
+    "note": "輸入法已自動切換"
+  }
+]

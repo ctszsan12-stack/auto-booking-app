@@ -1,6 +1,6 @@
-from mvp_tool.ui.main_window import run_app
+from app.main import main
 
 
 if __name__ == "__main__":
-    run_app()
+    raise SystemExit(main())
 

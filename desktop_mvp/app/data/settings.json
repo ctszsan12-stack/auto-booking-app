@@ -1,0 +1,16 @@
+{
+  "windows_language": "中文（繁體）",
+  "timezone": "UTC+08:00 台北 / 香港",
+  "auto_check_on_start": true,
+  "ui_language": "繁體中文",
+  "date_format": "yyyy-MM-dd",
+  "time_format": "HH:mm:ss",
+  "device_prefix": "裝置",
+  "start_serial": 1,
+  "serial_digits": 2,
+  "expected_input_method": "英文 (US)",
+  "warn_on_input_mismatch": true,
+  "config_path": "C:\\ProgramData\\CuJianBang\\config.json",
+  "log_path": "C:\\ProgramData\\CuJianBang\\logs",
+  "temp_path": "C:\\ProgramData\\CuJianBang\\temp"
+}

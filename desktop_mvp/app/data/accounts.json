@@ -1,0 +1,34 @@
+[
+  {
+    "id": "acc_chan",
+    "name": "Chan",
+    "account": "chan_ac1",
+    "password": "chan-password",
+    "note": "主力帳號",
+    "enabled": true
+  },
+  {
+    "id": "acc_yuki",
+    "name": "Yuki",
+    "account": "yuki_ac2",
+    "password": "yuki-password",
+    "note": "主力帳號",
+    "enabled": true
+  },
+  {
+    "id": "acc_aimee",
+    "name": "Aimee",
+    "account": "aimee_ac3",
+    "password": "aimee-password",
+    "note": "備用帳號",
+    "enabled": true
+  },
+  {
+    "id": "acc_tester",
+    "name": "Tester",
+    "account": "tester_ac4",
+    "password": "tester-password",
+    "note": "測試帳號",
+    "enabled": false
+  }
+]

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "pos_left_bottom",
+    "order": 1,
+    "position": "左下",
+    "account_id": "acc_chan",
+    "account_field": {
+      "x": 1234,
+      "y": 567
+    },
+    "password_field": {
+      "x": 1238,
+      "y": 612
+    },
+    "home_login_button": {
+      "x": 1290,
+      "y": 650
+    },
+    "login_button": {
+      "x": 1315,
+      "y": 702
+    }
+  },
+  {
+    "id": "pos_middle_bottom",
+    "order": 2,
+    "position": "中下",
+    "account_id": "acc_yuki",
+    "account_field": {
+      "x": 934,
+      "y": 568
+    },
+    "password_field": {
+      "x": 938,
+      "y": 612
+    },
+    "home_login_button": {
+      "x": 990,
+      "y": 650
+    },
+    "login_button": {
+      "x": null,
+      "y": null
+    }
+  },
+  {
+    "id": "pos_right_top",
+    "order": 3,
+    "position": "右上",
+    "account_id": "acc_aimee",
+    "account_field": {
+      "x": null,
+      "y": null
+    },
+    "password_field": {
+      "x": null,
+      "y": null
+    },
+    "home_login_button": {
+      "x": null,
+      "y": null
+    },
+    "login_button": {
+      "x": null,
+      "y": null
+    }
+  },
+  {
+    "id": "pos_office",
+    "order": 4,
+    "position": "辦公室",
+    "account_id": "",
+    "account_field": {
+      "x": null,
+      "y": null
+    },
+    "password_field": {
+      "x": null,
+      "y": null
+    },
+    "home_login_button": {
+      "x": null,
+      "y": null
+    },
+    "login_button": {
+      "x": null,
+      "y": null
+    }
+  }
+]
