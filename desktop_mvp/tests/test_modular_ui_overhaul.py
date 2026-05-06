@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QComboBox
+from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
 
 from app import APP_NAME
 from app.stores.account_store import AccountStore
@@ -109,6 +109,12 @@ class ModularUiTests(unittest.TestCase):
         self.assertFalse(bool(item.flags() & Qt.ItemFlag.ItemIsEditable))
         self.assertEqual(page.detail_order_label.text(), "2")
         self.assertEqual(page.detail_position_label.text(), "中下")
+
+    def test_coordinate_detail_only_uses_capture_buttons(self) -> None:
+        buttons = [button.text() for button in self.window.coordinate_page.findChildren(QPushButton)]
+
+        self.assertNotIn("編輯", buttons)
+        self.assertEqual(buttons.count("擷取"), 4)
 
     def test_account_changes_refresh_coordinate_dropdown(self) -> None:
         self.window.account_store.add_account(

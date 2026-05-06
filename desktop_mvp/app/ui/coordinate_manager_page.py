@@ -3,13 +3,11 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import Signal, Qt
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
-    QFormLayout,
     QFormLayout,
     QFrame,
     QGroupBox,
@@ -17,7 +15,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
-    QSpinBox,
     QSplitter,
     QTableWidget,
     QVBoxLayout,
@@ -40,49 +37,90 @@ from .widgets import (
 )
 
 
-class CoordinateDialog(QDialog):
-    def __init__(self, parent: QWidget | None, title: str, coordinate: dict[str, Any] | None) -> None:
+class PointCaptureDialog(QDialog):
+    """Full-screen click target capture used by coordinate management."""
+
+    def __init__(self, parent: QWidget | None, title: str) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setModal(True)
-        self.setMinimumWidth(360)
-        coordinate = coordinate or {}
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.Tool
+        )
+        self.setCursor(Qt.CursorShape.CrossCursor)
+        self.setMouseTracking(True)
+        self._point: tuple[int, int] | None = None
+        self.setStyleSheet(
+            """
+            QDialog {
+                background: rgba(17, 24, 39, 224);
+                color: #FFFFFF;
+                font-family: "Noto Sans TC", "Microsoft JhengHei UI";
+            }
+            QLabel#captureTitle {
+                font-size: 22pt;
+                font-weight: 800;
+                color: #FFFFFF;
+            }
+            QLabel#captureHint {
+                font-size: 12pt;
+                color: #E5E7EB;
+            }
+            QPushButton {
+                background: #FFFFFF;
+                color: #111827;
+                border: 1px solid #D1D5DB;
+                border-radius: 6px;
+                padding: 8px 16px;
+                font-weight: 700;
+            }
+            """
+        )
 
         layout = QVBoxLayout(self)
-        hint = QLabel("移動滑鼠到目標位置後，可按「使用目前滑鼠位置」，或直接輸入 X / Y。")
-        hint.setWordWrap(True)
-        hint.setProperty("muted", True)
-        layout.addWidget(hint)
+        layout.setContentsMargins(36, 36, 36, 36)
+        layout.setSpacing(14)
+        layout.addStretch(1)
 
-        form = QFormLayout()
-        self.x_spin = QSpinBox()
-        self.y_spin = QSpinBox()
-        for spin in (self.x_spin, self.y_spin):
-            spin.setRange(0, 99999)
-        self.x_spin.setValue(int(coordinate.get("x") or 0))
-        self.y_spin.setValue(int(coordinate.get("y") or 0))
-        form.addRow("X", self.x_spin)
-        form.addRow("Y", self.y_spin)
-        layout.addLayout(form)
+        title_label = QLabel("點位捕捉")
+        title_label.setObjectName("captureTitle")
+        hint_label = QLabel("移動滑鼠到目標位置，按左鍵擷取座標。按 Esc 或取消可離開。")
+        hint_label.setObjectName("captureHint")
+        hint_label.setWordWrap(True)
+        cancel_button = QPushButton("取消")
+        cancel_button.setFixedWidth(96)
+        cancel_button.clicked.connect(self.reject)
 
-        cursor_button = QPushButton("使用目前滑鼠位置")
-        cursor_button.clicked.connect(self.use_current_cursor)
-        layout.addWidget(cursor_button)
+        layout.addWidget(title_label, alignment=Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(hint_label, alignment=Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(cancel_button, alignment=Qt.AlignmentFlag.AlignCenter)
+        layout.addStretch(1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("儲存")
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("取消")
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+    def exec(self) -> int:  # noqa: A003
+        self.showFullScreen()
+        return super().exec()
 
-    def use_current_cursor(self) -> None:
-        pos = QCursor.pos()
-        self.x_spin.setValue(pos.x())
-        self.y_spin.setValue(pos.y())
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            point = event.globalPosition().toPoint()
+            self._point = (point.x(), point.y())
+            self.accept()
+            return
+        super().mousePressEvent(event)
 
-    def coordinates(self) -> tuple[int, int]:
-        return self.x_spin.value(), self.y_spin.value()
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        if event.key() == Qt.Key.Key_Escape:
+            self.reject()
+            return
+        super().keyPressEvent(event)
+
+    def point(self) -> tuple[int, int]:
+        if self._point is None:
+            pos = QCursor.pos()
+            return pos.x(), pos.y()
+        return self._point
 
 
 class CoordinateManagerPage(QWidget):
@@ -152,7 +190,7 @@ class CoordinateManagerPage(QWidget):
             self.splitter.setOrientation(Qt.Orientation.Vertical)
             self.table.setMinimumWidth(0)
             self.detail_panel.setMinimumWidth(0)
-            self.splitter.setSizes([360, 300])
+            self.splitter.setSizes([210, 430])
         elif not narrow and self.splitter.orientation() != Qt.Orientation.Horizontal:
             self.splitter.setOrientation(Qt.Orientation.Horizontal)
             self.table.setMinimumWidth(620)
@@ -190,30 +228,33 @@ class CoordinateManagerPage(QWidget):
             item_layout = QVBoxLayout(item)
             item_layout.setContentsMargins(0, 2, 0, 2)
             item_layout.setSpacing(4)
+
             name = QLabel(label)
             name.setStyleSheet("font-weight: 700; color: #111827;")
+
             meta_row = QHBoxLayout()
             meta_row.setContentsMargins(0, 0, 0, 0)
             meta_row.setSpacing(6)
-            status = QLabel("未擷取")
             value = QLabel("未擷取")
             value.setProperty("muted", True)
             value.setMinimumWidth(88)
+            status = QLabel("未擷取")
             capture_button = QPushButton("擷取")
-            edit_button = QPushButton("編輯")
-            capture_button.setFixedWidth(54)
-            edit_button.setFixedWidth(54)
+            capture_button.setFixedWidth(68)
+            capture_button.setToolTip("點位捕捉")
             capture_button.clicked.connect(lambda _checked=False, key=field_key: self.capture_coordinate(key))
-            edit_button.clicked.connect(lambda _checked=False, key=field_key: self.capture_coordinate(key))
+
             item_layout.addWidget(name)
             meta_row.addWidget(value, 1)
             meta_row.addWidget(status)
+            meta_row.addStretch(1)
             meta_row.addWidget(capture_button)
-            meta_row.addWidget(edit_button)
             item_layout.addLayout(meta_row)
             coord_layout.addWidget(item)
+
             self._detail_value_labels[field_key] = value
             self._detail_status_labels[field_key] = status
+
         layout.addWidget(coord_group)
         layout.addStretch(1)
         return panel
@@ -323,9 +364,9 @@ class CoordinateManagerPage(QWidget):
             QMessageBox.information(self, "未選取位置", "請先選取要設定的座標位置。")
             return
         label = dict(COORDINATE_FIELDS)[field_key]
-        dialog = CoordinateDialog(self, f"設定 {label}", position.get(field_key))
+        dialog = PointCaptureDialog(self, f"點位捕捉 - {label}")
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            x, y = dialog.coordinates()
+            x, y = dialog.point()
             self.coordinate_store.update_coordinate(position["id"], field_key, x, y)
             self.refresh()
             self.coordinates_changed.emit()

@@ -74,7 +74,7 @@ P1 fixed:
 P2 remaining:
 
 - Password reveal uses a text button because no native icon library is bundled in this PySide app.
-- True global mouse-click capture remains future service wiring; current coordinate capture uses a usable cursor-position/manual X/Y dialog.
+- Coordinate capture now uses a full-screen point-capture overlay. Production hotkey capture service wiring remains future integration work.
 
 ## Interaction QA
 
@@ -83,7 +83,7 @@ P2 remaining:
 - Execute page to coordinate page navigation.
 - Coordinate row selection/detail sync.
 - Account dropdown update.
-- Coordinate capture placeholder update.
+- Coordinate point-capture update.
 - Add/delete position.
 - Add account and refresh coordinate dropdown.
 - Results filter/export.

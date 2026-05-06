@@ -14,7 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
 from app.ui.account_manager_page import AccountDialog  # noqa: E402
-from app.ui.coordinate_manager_page import CoordinateDialog  # noqa: E402
+from app.ui.coordinate_manager_page import PointCaptureDialog  # noqa: E402
 from app.ui.main_window import MainWindow  # noqa: E402
 
 
@@ -22,8 +22,8 @@ def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     QMessageBox.information = lambda *args, **kwargs: QMessageBox.StandardButton.Ok
     QMessageBox.question = lambda *args, **kwargs: QMessageBox.StandardButton.Yes
-    CoordinateDialog.exec = lambda self: QDialog.DialogCode.Accepted
-    CoordinateDialog.coordinates = lambda self: (432, 765)
+    PointCaptureDialog.exec = lambda self: QDialog.DialogCode.Accepted
+    PointCaptureDialog.point = lambda self: (432, 765)
     AccountDialog.exec = lambda self: QDialog.DialogCode.Accepted
     AccountDialog.get_data = lambda self: {
         "name": "QA新增帳號",
@@ -53,7 +53,7 @@ def main() -> int:
         app.processEvents()
         checks.append(("座標帳號 dropdown 可更新", coordinate_page.selected_position()["account_id"] != ""))
         coordinate_page.capture_coordinate("account_field")
-        checks.append(("座標擷取 placeholder 可寫入", coordinate_page.selected_position()["account_field"] == {"x": 432, "y": 765}))
+        checks.append(("座標點位捕捉可寫入", coordinate_page.selected_position()["account_field"] == {"x": 432, "y": 765}))
         before_count = len(coordinate_page.positions)
         coordinate_page.add_button.click()
         app.processEvents()
