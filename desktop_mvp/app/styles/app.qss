@@ -1,0 +1,14 @@
+/*
+  催鍵幫 1.0.0 UI theme is generated from app/ui/theme.py.
+  This file records the fixed design tokens used by all three visual profiles.
+
+  Primary Blue: #2563EB
+  Success Green: #16A34A
+  Warning Orange: #F59E0B
+  Error Red: #DC2626
+  Border: #E5E7EB
+  Background: #F8FAFC
+  Card: #FFFFFF
+  Text: #111827
+  Muted Text: #6B7280
+*/
