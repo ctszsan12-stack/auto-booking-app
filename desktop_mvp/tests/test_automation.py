@@ -149,6 +149,20 @@ class FillAutomationTests(unittest.TestCase):
         )
         self.assertEqual(clipboard.value, "previous-value")
 
+    def test_default_input_strategy_uses_keyboard_typing(self) -> None:
+        backend = RecordingBackend()
+        clipboard = RecordingClipboard("previous-value")
+        service = FillAutomationService(
+            backend=backend,
+            sleeper=lambda _seconds: None,
+            clipboard=clipboard,
+        )
+
+        service.type_text_safely("account123")
+
+        self.assertEqual(backend.actions, ["write:account123:0.020"])
+        self.assertEqual(clipboard.actions, [])
+
     def test_adb_input_runs_before_clipboard_and_keyboard(self) -> None:
         backend = RecordingBackend()
         clipboard = RecordingClipboard("previous-value")

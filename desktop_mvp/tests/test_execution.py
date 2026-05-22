@@ -16,8 +16,9 @@ from mvp_tool.scheduler import ExecutionRequest, NightlyExecutionEngine, SlotExe
 
 
 class FakeAutomation:
-    def __init__(self) -> None:
+    def __init__(self, events: list[str] | None = None) -> None:
         self.actions: list[str] = []
+        self.events = events
 
     def validate_fill(self, slot, credential, positions):
         if credential is None or positions is None or not positions.has_anchor():
@@ -30,7 +31,10 @@ class FakeAutomation:
         return True, "ready"
 
     def perform_click(self, x, y):
-        self.actions.append(f"click:{x},{y}")
+        action = f"click:{x},{y}"
+        self.actions.append(action)
+        if self.events is not None:
+            self.events.append(action)
 
     def type_text(self, value):
         self.actions.append(f"type:{value}")
@@ -42,7 +46,10 @@ class FakeAutomation:
             log_callback(f"Focusing {field_name} field ({len(value)} chars, attempt 1)")
             log_callback(f"Clearing {field_name} field ({len(value)} chars, attempt 1)")
             log_callback(f"Typing {field_name} field ({len(value)} chars, attempt 1)")
-        self.actions.append(f"fill:{field_name}:{x},{y}:{value}")
+        action = f"fill:{field_name}:{x},{y}:{value}"
+        self.actions.append(action)
+        if self.events is not None:
+            self.events.append(action)
         if log_callback is not None:
             log_callback(f"Completed {field_name} field ({len(value)} chars, attempt 1)")
 
@@ -72,12 +79,16 @@ class FakeClicker:
 
 
 class FakeInputProfiles:
-    def __init__(self, succeed: bool = True) -> None:
+    def __init__(self, succeed: bool = True, events: list[str] | None = None) -> None:
         self.succeed = succeed
         self.calls: list[str] = []
+        self.events = events
 
     def switch_to_english(self, target_profile_id):
-        self.calls.append(target_profile_id or "")
+        target = target_profile_id or ""
+        self.calls.append(target)
+        if self.events is not None:
+            self.events.append(f"switch:{target}")
         if self.succeed:
             return True, "Switched"
         return False, "Switch failed"
@@ -134,6 +145,34 @@ class ExecutionTests(unittest.TestCase):
         )
         self.assertIn("Focusing account field (5 chars, attempt 1)", log_messages)
         self.assertIn("Completed password field (5 chars, attempt 1)", log_messages)
+
+    def test_fill_switches_input_after_target_window_anchor_click(self) -> None:
+        events: list[str] = []
+        automation = FakeAutomation(events=events)
+        input_profiles = FakeInputProfiles(events=events)
+        engine = NightlyExecutionEngine(
+            fill_automation=automation,
+            clicker=FakeClicker(),
+            input_profiles=input_profiles,
+            stop_event=threading.Event(),
+        )
+        request = ExecutionRequest(
+            mode="fill_now",
+            settings=AppSettings(english_target_profile="00000409"),
+            bundles=[self._bundle("s1")],
+        )
+
+        run = engine.execute(request)
+
+        self.assertEqual(run.status, "completed")
+        self.assertEqual(
+            events[:3],
+            [
+                "click:1,2",
+                "switch:00000409",
+                "fill:account:5,6:s1-ac",
+            ],
+        )
 
     def test_schedule_nightly_performs_login_stage(self) -> None:
         clicker = FakeClicker()

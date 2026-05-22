@@ -382,8 +382,7 @@ class FillAutomationService:
         if android_input is None and using_default_backend and hasattr(ctypes, "windll"):
             android_input = AdbTextInput()
         self.android_input = android_input
-        # Default back to the original stable desktop flow used before the UI refactor:
-        # focus/clear the QtScrcpy field, then type through pyautogui.write().
+        # QtScrcpy does not reliably commit Ctrl+V into the phone fields; type by default.
         self.input_strategy_order = input_strategy_order or ("keyboard",)
         self._last_focus_point: tuple[int, int] | None = None
         self._clipboard_session_active = False
