@@ -99,6 +99,25 @@ class FakeSnapshot:
         return time.time()
 
 
+class ManualSnapshot:
+    def __init__(self, current: float = 0.0) -> None:
+        self.current = current
+
+    def estimated_unix_now(self) -> float:
+        return self.current
+
+
+class RecordingClicker(FakeClicker):
+    def __init__(self, snapshot: ManualSnapshot) -> None:
+        super().__init__()
+        self.snapshot = snapshot
+        self.clicked_at: float | None = None
+
+    def click(self, x, y, pre_click_delay_ms=0):
+        self.clicked_at = self.snapshot.current
+        super().click(x, y, pre_click_delay_ms=pre_click_delay_ms)
+
+
 class ExecutionTests(unittest.TestCase):
     def _bundle(self, slot_id: str) -> SlotExecutionBundle:
         return SlotExecutionBundle(
@@ -276,6 +295,64 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(clicker.actions, ["login:9,10"])
         self.assertEqual(run.slot_results[0].fill_status, "skipped")
         self.assertEqual(run.slot_results[0].login_status, "success")
+
+    def test_schedule_nightly_clicks_at_login_target_minus_lead_time(self) -> None:
+        base_unix = 2_000_000_000.0
+        snapshot = ManualSnapshot(current=base_unix)
+        sleeps: list[float] = []
+
+        def sleeper(seconds: float) -> None:
+            sleeps.append(seconds)
+            snapshot.current += seconds
+
+        clicker = RecordingClicker(snapshot)
+        engine = NightlyExecutionEngine(
+            fill_automation=FakeAutomation(),
+            clicker=clicker,
+            input_profiles=FakeInputProfiles(),
+            stop_event=threading.Event(),
+            sleeper=sleeper,
+        )
+        request = ExecutionRequest(
+            mode="schedule_nightly",
+            settings=AppSettings(lead_time_ms=500),
+            bundles=[self._bundle("s1")],
+            time_reference_snapshot=snapshot,
+            fill_target_at=None,
+            login_target_at=datetime.fromtimestamp(base_unix + 1.0),
+        )
+
+        run = engine.execute(request)
+
+        self.assertEqual(run.status, "completed")
+        self.assertEqual(clicker.actions, ["login:9,10"])
+        self.assertIsNotNone(clicker.clicked_at)
+        self.assertAlmostEqual(clicker.clicked_at or 0.0, base_unix + 0.5, places=3)
+        self.assertLessEqual(max(sleeps), NightlyExecutionEngine.WAIT_COARSE_SLEEP_SECONDS)
+
+    def test_wait_until_throttles_countdown_updates(self) -> None:
+        snapshot = ManualSnapshot()
+        sleeps: list[float] = []
+        countdowns: list[str] = []
+
+        def sleeper(seconds: float) -> None:
+            sleeps.append(seconds)
+            snapshot.current += seconds
+
+        engine = NightlyExecutionEngine(
+            fill_automation=FakeAutomation(),
+            clicker=FakeClicker(),
+            input_profiles=FakeInputProfiles(),
+            stop_event=threading.Event(),
+            sleeper=sleeper,
+            countdown_callback=countdowns.append,
+        )
+
+        engine._wait_until(1.0, snapshot)
+
+        self.assertLessEqual(len(countdowns), 6)
+        self.assertLessEqual(max(sleeps), NightlyExecutionEngine.WAIT_COARSE_SLEEP_SECONDS)
+        self.assertAlmostEqual(snapshot.current, 1.0, places=3)
 
     def test_missing_english_profile_fails_fill_stage(self) -> None:
         engine = NightlyExecutionEngine(

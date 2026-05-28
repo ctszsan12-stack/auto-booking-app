@@ -126,6 +126,11 @@ def compute_login_start_unix(login_target_at: datetime, lead_time_ms: int) -> fl
 
 class NightlyExecutionEngine:
     INPUT_SWITCH_SETTLE_DELAY_SECONDS = 0.35
+    COUNTDOWN_UPDATE_INTERVAL_SECONDS = 0.25
+    WAIT_COARSE_SLEEP_SECONDS = 0.05
+    WAIT_FINE_SLEEP_SECONDS = 0.005
+    WAIT_FINAL_SLEEP_SECONDS = 0.001
+    WAIT_SPIN_THRESHOLD_SECONDS = 0.003
 
     def __init__(
         self,
@@ -512,13 +517,26 @@ class NightlyExecutionEngine:
         target_unix: float,
         snapshot: TimeReferenceSnapshot,
     ) -> None:
+        next_countdown_update = 0.0
         while True:
             remaining_seconds = target_unix - snapshot.estimated_unix_now()
             if remaining_seconds <= 0:
                 return
             self._check_stop()
-            self.countdown_callback(format_seconds_as_timedelta(remaining_seconds))
-            self._sleep(0.02)
+            now_monotonic = time.monotonic()
+            if now_monotonic >= next_countdown_update:
+                self.countdown_callback(format_seconds_as_timedelta(remaining_seconds))
+                next_countdown_update = now_monotonic + self.COUNTDOWN_UPDATE_INTERVAL_SECONDS
+
+            if remaining_seconds <= self.WAIT_SPIN_THRESHOLD_SECONDS and self._sleep is time.sleep:
+                continue
+            if remaining_seconds > 0.25:
+                sleep_seconds = min(self.WAIT_COARSE_SLEEP_SECONDS, remaining_seconds - 0.20)
+            elif remaining_seconds > 0.03:
+                sleep_seconds = min(self.WAIT_FINE_SLEEP_SECONDS, remaining_seconds / 2)
+            else:
+                sleep_seconds = min(self.WAIT_FINAL_SLEEP_SECONDS, remaining_seconds)
+            self._sleep(max(0.0, sleep_seconds))
 
     def _check_stop(self) -> None:
         if self.stop_event.is_set():

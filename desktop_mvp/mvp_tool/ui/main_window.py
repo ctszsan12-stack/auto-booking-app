@@ -2601,7 +2601,7 @@ class MainWindow(QMainWindow):
         self.execution_worker.countdown_updated.connect(self._update_countdown)
         self.execution_worker.activity_changed.connect(
             self._set_execution_activity,
-            Qt.BlockingQueuedConnection,
+            Qt.QueuedConnection,
         )
         self.execution_worker.finished.connect(self._on_execution_finished)
         self.execution_worker.finished.connect(self.worker_thread.quit)
