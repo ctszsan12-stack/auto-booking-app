@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSpinBox,
-    QSplitter,
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -118,8 +117,8 @@ def build_startup_checklist_body(
         ui_language=tr(normalized_language, f"language.{normalized_language}"),
         english=english_label or not_configured,
     )
-SLOT_ROW_ENABLED_COLOR = "#2f6f45"
-SLOT_ROW_DISABLED_COLOR = "#2b2b2b"
+SLOT_ROW_ENABLED_COLOR = "#223128"
+SLOT_ROW_DISABLED_COLOR = "#252525"
 PENDING_SCHEDULE_TERMINAL_STATUSES = {"completed", "partial", "failed", "expired"}
 RECENT_RESULTS_HEADERS = (
     "table.recent.time",
@@ -227,10 +226,10 @@ def build_app_stylesheet() -> str:
     }
     QGroupBox {
         background: #242424;
-        border: 1px solid #606060;
+        border: 1px solid #3E3E3E;
         border-radius: 5px;
-        margin-top: 14px;
-        padding: 12px 10px 10px 10px;
+        margin-top: 12px;
+        padding: 12px 12px 10px 12px;
         font-weight: 650;
     }
     QGroupBox::title {
@@ -243,12 +242,12 @@ def build_app_stylesheet() -> str:
     }
     QFrame[frameRole="surface"] {
         background: #2A2A2A;
-        border: 1px solid #565656;
+        border: 1px solid #3F3F3F;
         border-radius: 5px;
     }
     QFrame#runStatusBanner {
         background: #242424;
-        border: 1px solid #606060;
+        border: 1px solid #3E3E3E;
         border-radius: 5px;
     }
     QLabel#timeValue, QLabel#hkoInlineValue {
@@ -308,13 +307,13 @@ def build_app_stylesheet() -> str:
         border-color: #1683E0;
     }
     QPushButton[variant="success"] {
-        background: #0D8814;
-        border-color: #0D8814;
+        background: #256D3F;
+        border-color: #2F8551;
         color: #FFFFFF;
     }
     QPushButton[variant="success"]:hover {
-        background: #119A18;
-        border-color: #119A18;
+        background: #2F8551;
+        border-color: #3BA766;
     }
     QPushButton[variant="danger"] {
         background: #D13438;
@@ -326,17 +325,22 @@ def build_app_stylesheet() -> str:
         border-color: #C42B1C;
     }
     QPushButton[variant="danger-outline"] {
-        background: #4A4A4A;
-        color: #C42B1C;
-        border-color: #C42B1C;
+        background: #343434;
+        color: #FFB4AB;
+        border-color: #8B3A32;
     }
     QPushButton[variant="danger-outline"]:hover {
-        background: #5A3431;
-        border-color: #C42B1C;
+        background: #47302E;
+        border-color: #B14A40;
     }
     QPushButton[variant="subtle"] {
-        background: #4A4A4A;
-        color: #F1F1F1;
+        background: #343434;
+        border-color: #4A4A4A;
+        color: #E5E5E5;
+    }
+    QPushButton[variant="subtle"]:hover {
+        background: #404040;
+        border-color: #5A5A5A;
     }
     QLineEdit, QSpinBox, QTimeEdit, QComboBox {
         background: #2E2E2E;
@@ -353,19 +357,19 @@ def build_app_stylesheet() -> str:
         background: #252525;
         alternate-background-color: #2C2C2C;
         color: #E6E6E6;
-        border: 1px solid #606060;
+        border: 1px solid #3F3F3F;
         border-radius: 4px;
-        gridline-color: #515151;
+        gridline-color: #3F3F3F;
         selection-background-color: #3F6D8F;
         selection-color: #FFFFFF;
     }
     QHeaderView::section {
-        background: #303030;
+        background: #2B2B2B;
         color: #F1F1F1;
         border: none;
-        border-right: 1px solid #515151;
-        border-bottom: 1px solid #515151;
-        padding: 6px;
+        border-right: 1px solid #3F3F3F;
+        border-bottom: 1px solid #3F3F3F;
+        padding: 7px;
         font-weight: 650;
     }
     QCheckBox {
@@ -474,7 +478,7 @@ class UseToggleButton(QPushButton):
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setChecked(checked)
-        self.setMinimumWidth(68)
+        self.setMinimumWidth(58)
         self.toggled.connect(self._emit_toggle)
         self._apply_visual_state()
 
@@ -495,8 +499,8 @@ class UseToggleButton(QPushButton):
     def _apply_visual_state(self) -> None:
         enabled = self.isChecked()
         text_key = "common.on" if enabled else "common.off"
-        background = "#3f8f5f" if enabled else "#5d5d5d"
-        border = "#88d0a2" if enabled else "#8f8f8f"
+        background = "#2E7048" if enabled else "#464646"
+        border = "#5E9F76" if enabled else "#767676"
         self.setText(tr(self.language, text_key))
         self.setStyleSheet(
             f"""
@@ -840,15 +844,20 @@ class MainWindow(QMainWindow):
     def _build_run_tab(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(8)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(10)
 
         time_panel = self._build_time_panel()
         layout.addWidget(time_panel, 0)
 
-        self.run_splitter = QSplitter(Qt.Horizontal)
-        self.run_splitter.setChildrenCollapsible(False)
-        self.run_splitter.addWidget(self._build_slots_panel())
+        run_content = QWidget()
+        run_content.setMinimumHeight(270)
+        run_content.setMaximumHeight(300)
+        run_content.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        run_content_layout = QHBoxLayout(run_content)
+        run_content_layout.setContentsMargins(0, 0, 0, 0)
+        run_content_layout.setSpacing(10)
+        run_content_layout.addWidget(self._build_slots_panel(), 0, Qt.AlignLeft)
 
         self.execution_scroll_area = QScrollArea()
         self.execution_scroll_area.setWidgetResizable(True)
@@ -856,18 +865,18 @@ class MainWindow(QMainWindow):
         self.execution_scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.execution_scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         execution_panel = self._build_execution_panel()
-        execution_panel.setMinimumWidth(320)
+        execution_panel.setMinimumWidth(290)
         self.execution_scroll_area.setWidget(execution_panel)
-        self.run_splitter.addWidget(self.execution_scroll_area)
-        self.run_splitter.setStretchFactor(0, 3)
-        self.run_splitter.setStretchFactor(1, 2)
-        self.run_splitter.setSizes([620, 420])
-        layout.addWidget(self.run_splitter, 4)
+        self.execution_scroll_area.setMinimumWidth(320)
+        self.execution_scroll_area.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        run_content_layout.addWidget(self.execution_scroll_area, 1)
+        layout.addWidget(run_content, 0)
 
         recent_panel = self._build_recent_results_panel()
-        recent_panel.setMinimumHeight(150)
-        recent_panel.setMaximumHeight(240)
-        layout.addWidget(recent_panel, 1)
+        recent_panel.setMinimumHeight(160)
+        recent_panel.setMaximumHeight(220)
+        layout.addWidget(recent_panel, 0)
+        layout.addStretch(1)
         return page
 
     def _build_time_panel(self) -> QWidget:
@@ -898,6 +907,9 @@ class MainWindow(QMainWindow):
 
         self.fill_target_time_edit = OptionalTimeEdit()
         self.login_target_time_edit = OptionalTimeEdit()
+        for time_edit in (self.fill_target_time_edit, self.login_target_time_edit):
+            time_edit.setFixedWidth(190)
+            time_edit.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.fill_target_time_edit.value_changed.connect(self._refresh_preflight)
         self.login_target_time_edit.value_changed.connect(self._refresh_preflight)
         self.fill_target_title_label = QLabel()
@@ -912,10 +924,13 @@ class MainWindow(QMainWindow):
         grid.addWidget(self.fill_target_time_edit, 1, 2)
         grid.addWidget(self.login_target_time_edit, 1, 3)
         grid.addWidget(self.status_title_label, 2, 0)
-        grid.addWidget(self.status_value_label, 2, 1, 1, 3)
-        grid.addWidget(self.time_note_label, 3, 0, 1, 4)
-        grid.setColumnStretch(2, 1)
-        grid.setColumnStretch(3, 1)
+        grid.addWidget(self.status_value_label, 2, 1, 1, 4)
+        grid.addWidget(self.time_note_label, 3, 0, 1, 5)
+        grid.setColumnStretch(0, 0)
+        grid.setColumnStretch(1, 0)
+        grid.setColumnStretch(2, 0)
+        grid.setColumnStretch(3, 0)
+        grid.setColumnStretch(4, 1)
         return self.time_group
 
     def _build_settings_panel(self) -> QWidget:
@@ -983,8 +998,12 @@ class MainWindow(QMainWindow):
 
     def _build_slots_panel(self) -> QWidget:
         self.slot_group = QGroupBox()
+        self.slot_group.setFixedWidth(600)
+        self.slot_group.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
         slot_layout = QVBoxLayout(self.slot_group)
         self.slot_table = ReorderableTableWidget(0, 5)
+        self.slot_table.setMinimumWidth(0)
+        self.slot_table.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         self.slot_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.slot_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.slot_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -992,15 +1011,15 @@ class MainWindow(QMainWindow):
         self.slot_table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.slot_table.verticalHeader().setVisible(False)
         header = self.slot_table.horizontalHeader()
-        header.setMinimumSectionSize(44)
+        header.setMinimumSectionSize(42)
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.setSectionResizeMode(1, QHeaderView.Fixed)
         header.setSectionResizeMode(2, QHeaderView.Fixed)
         header.setSectionResizeMode(3, QHeaderView.Fixed)
         header.setSectionResizeMode(4, QHeaderView.Fixed)
-        self.slot_table.setColumnWidth(0, 54)
-        self.slot_table.setColumnWidth(1, 64)
-        self.slot_table.setColumnWidth(2, 72)
+        self.slot_table.setColumnWidth(0, 50)
+        self.slot_table.setColumnWidth(1, 58)
+        self.slot_table.setColumnWidth(2, 64)
         self.slot_table.itemSelectionChanged.connect(self._on_slot_selected)
         self.slot_table.itemChanged.connect(self._on_slot_item_changed)
         self.slot_table.rows_reordered.connect(self._on_slot_rows_reordered)
@@ -1138,9 +1157,9 @@ class MainWindow(QMainWindow):
         self.cancel_pending_button = QPushButton()
         self.stop_button = QPushButton()
         self.stop_button.setEnabled(False)
-        set_button_variant(self.schedule_nightly_button, "success")
-        set_button_variant(self.stop_button, "danger")
-        set_button_variant(self.fill_now_button, "primary")
+        set_button_variant(self.schedule_nightly_button, "primary")
+        set_button_variant(self.stop_button, "danger-outline")
+        set_button_variant(self.fill_now_button, "subtle")
         set_button_variant(self.login_now_button, "subtle")
         set_button_variant(self.cancel_pending_button, "subtle")
 
@@ -1165,7 +1184,9 @@ class MainWindow(QMainWindow):
             self.cancel_pending_button,
             self.stop_button,
         ):
-            button.setMinimumHeight(46)
+            button.setMinimumHeight(42)
+            button.setMaximumWidth(520)
+            button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             execution_layout.addWidget(button)
         execution_layout.addWidget(self.pending_schedule_label)
         execution_layout.addWidget(self._build_capture_panel())
@@ -1182,7 +1203,9 @@ class MainWindow(QMainWindow):
         self.recent_results_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.recent_results_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.recent_results_table.setAlternatingRowColors(True)
+        self.recent_results_table.setWordWrap(False)
         self.recent_results_table.verticalHeader().setVisible(False)
+        self.recent_results_table.verticalHeader().setDefaultSectionSize(34)
         self.recent_results_table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.recent_results_table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         header = self.recent_results_table.horizontalHeader()
@@ -1194,9 +1217,9 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(4, QHeaderView.Stretch)
         self.recent_results_table.setColumnWidth(0, 190)
         self.recent_results_table.setColumnWidth(1, 130)
-        self.recent_results_table.setColumnWidth(2, 90)
-        self.recent_results_table.setColumnWidth(3, 100)
-        self.recent_results_table.setMinimumHeight(118)
+        self.recent_results_table.setColumnWidth(2, 120)
+        self.recent_results_table.setColumnWidth(3, 120)
+        self.recent_results_table.setMinimumHeight(150)
         layout.addWidget(self.recent_results_table)
         return self.recent_results_group
 
@@ -1420,14 +1443,15 @@ class MainWindow(QMainWindow):
         available_width = max(0, self.slot_table.viewport().width())
         if available_width <= 0:
             return
+        layout_width = min(available_width, 560)
         fixed_total = (
             self.slot_table.columnWidth(SLOT_TABLE_ORDER_COLUMN)
             + self.slot_table.columnWidth(SLOT_TABLE_SELECT_COLUMN)
             + self.slot_table.columnWidth(SLOT_TABLE_USE_COLUMN)
         )
-        remaining = max(320, available_width - fixed_total - 12)
-        slot_width = max(170, int(remaining * 0.42))
-        credential_width = max(220, remaining - slot_width)
+        remaining = max(340, layout_width - fixed_total - 12)
+        slot_width = max(160, int(remaining * 0.44))
+        credential_width = max(190, remaining - slot_width)
         self.slot_table.setColumnWidth(SLOT_TABLE_LABEL_COLUMN, slot_width)
         self.slot_table.setColumnWidth(SLOT_TABLE_CREDENTIAL_COLUMN, credential_width)
 
@@ -1607,6 +1631,13 @@ class MainWindow(QMainWindow):
         use_widget = self.slot_table.cellWidget(row, SLOT_TABLE_USE_COLUMN)
         if isinstance(use_widget, UseToggleButton):
             use_widget.set_checked_state(enabled)
+        combo = self.slot_table.cellWidget(row, SLOT_TABLE_CREDENTIAL_COLUMN)
+        if isinstance(combo, QComboBox):
+            combo.setStyleSheet(
+                "QComboBox { background: #2B2B2B; }"
+                if enabled
+                else "QComboBox { background: #262626; color: #AFAFAF; }"
+            )
 
     def _refresh_slot_table(self) -> None:
         slots = self.repo.list_slots()
@@ -1865,9 +1896,11 @@ class MainWindow(QMainWindow):
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
+                item.setToolTip(value)
                 if column == 2:
                     item.setIcon(self._status_icon(run.status))
                 self.recent_results_table.setItem(row, column, item)
+            self.recent_results_table.setRowHeight(row, 34)
 
     def _duration_text(self, started_at: str | None, ended_at: str | None) -> str:
         if not started_at or not ended_at:
@@ -2568,7 +2601,7 @@ class MainWindow(QMainWindow):
         self.execution_worker.countdown_updated.connect(self._update_countdown)
         self.execution_worker.activity_changed.connect(
             self._set_execution_activity,
-            Qt.BlockingQueuedConnection,
+            Qt.QueuedConnection,
         )
         self.execution_worker.finished.connect(self._on_execution_finished)
         self.execution_worker.finished.connect(self.worker_thread.quit)

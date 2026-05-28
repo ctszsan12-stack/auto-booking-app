@@ -126,6 +126,11 @@ def compute_login_start_unix(login_target_at: datetime, lead_time_ms: int) -> fl
 
 class NightlyExecutionEngine:
     INPUT_SWITCH_SETTLE_DELAY_SECONDS = 0.35
+    COUNTDOWN_UPDATE_INTERVAL_SECONDS = 0.25
+    WAIT_COARSE_SLEEP_SECONDS = 0.05
+    WAIT_FINE_SLEEP_SECONDS = 0.005
+    WAIT_FINAL_SLEEP_SECONDS = 0.001
+    WAIT_SPIN_THRESHOLD_SECONDS = 0.003
 
     def __init__(
         self,
@@ -282,29 +287,41 @@ class NightlyExecutionEngine:
         bundle: SlotExecutionBundle,
         slot_result: SlotExecutionResult,
     ) -> None:
-            self._check_stop()
-            ready, message = self.fill_automation.validate_fill(
-                bundle.slot,
-                bundle.credential,
-                bundle.positions,
-            )
-            if not ready:
-                slot_result.fill_status = "failed"
-                slot_result.fill_message = message
-                slot_result.fill_finished_at = utc_now_iso()
-                run.failed_fills += 1
-                self._emit_log("error", message, run.id, bundle.slot.slot_id)
-                self._emit_run(run)
-                return
+        self._check_stop()
+        ready, message = self.fill_automation.validate_fill(
+            bundle.slot,
+            bundle.credential,
+            bundle.positions,
+        )
+        if not ready:
+            slot_result.fill_status = "failed"
+            slot_result.fill_message = message
+            slot_result.fill_finished_at = utc_now_iso()
+            run.failed_fills += 1
+            self._emit_log("error", message, run.id, bundle.slot.slot_id)
+            self._emit_run(run)
+            return
 
-            if not request.settings.english_target_profile:
-                slot_result.fill_status = "failed"
-                slot_result.fill_message = "english_input_profile_not_configured"
-                slot_result.fill_finished_at = utc_now_iso()
-                run.failed_fills += 1
-                self._emit_log("error", "english_input_profile_not_configured", run.id, bundle.slot.slot_id)
-                self._emit_run(run)
-                return
+        if not request.settings.english_target_profile:
+            slot_result.fill_status = "failed"
+            slot_result.fill_message = "english_input_profile_not_configured"
+            slot_result.fill_finished_at = utc_now_iso()
+            run.failed_fills += 1
+            self._emit_log("error", "english_input_profile_not_configured", run.id, bundle.slot.slot_id)
+            self._emit_run(run)
+            return
+
+        try:
+            self._emit_log(
+                "info",
+                f"fill_slot_started label={bundle.slot.slot_label} dry_run={request.settings.dry_run}",
+                run.id,
+                bundle.slot.slot_id,
+            )
+            if not request.settings.dry_run:
+                self._emit_log("info", "anchor_click_before_fill", run.id, bundle.slot.slot_id)
+                self.fill_automation.perform_click(bundle.positions.anchor_x, bundle.positions.anchor_y)
+                self._check_stop()
 
             if request.settings.dry_run:
                 switched, switch_message = True, "dry_run_skip_switch_to_english"
@@ -318,68 +335,56 @@ class NightlyExecutionEngine:
                 slot_result.fill_message = switch_message
                 slot_result.fill_finished_at = utc_now_iso()
                 run.failed_fills += 1
-                self._emit_run(run)
                 return
             if not request.settings.dry_run:
                 self._sleep(self.INPUT_SWITCH_SETTLE_DELAY_SECONDS)
                 self._check_stop()
 
-            try:
-                self._emit_log(
-                    "info",
-                    f"fill_slot_started label={bundle.slot.slot_label} dry_run={request.settings.dry_run}",
-                    run.id,
-                    bundle.slot.slot_id,
+                self.fill_automation.fill_field(
+                    bundle.positions.account_field_x,
+                    bundle.positions.account_field_y,
+                    bundle.credential.ac,
+                    "account",
+                    log_callback=lambda message, run_id=run.id, slot_id=bundle.slot.slot_id: self._emit_log(
+                        "info",
+                        message,
+                        run_id,
+                        slot_id,
+                    ),
+                    stop_checker=self._check_stop,
                 )
-                if not request.settings.dry_run:
-                    self._emit_log("info", "anchor_click_before_fill", run.id, bundle.slot.slot_id)
-                    self.fill_automation.perform_click(bundle.positions.anchor_x, bundle.positions.anchor_y)
-                    self._check_stop()
-                    self.fill_automation.fill_field(
-                        bundle.positions.account_field_x,
-                        bundle.positions.account_field_y,
-                        bundle.credential.ac,
-                        "account",
-                        log_callback=lambda message, run_id=run.id, slot_id=bundle.slot.slot_id: self._emit_log(
-                            "info",
-                            message,
-                            run_id,
-                            slot_id,
-                        ),
-                        stop_checker=self._check_stop,
-                    )
-                    self._check_stop()
-                    self.fill_automation.fill_field(
-                        bundle.positions.password_field_x,
-                        bundle.positions.password_field_y,
-                        bundle.credential.pw,
-                        "password",
-                        log_callback=lambda message, run_id=run.id, slot_id=bundle.slot.slot_id: self._emit_log(
-                            "info",
-                            message,
-                            run_id,
-                            slot_id,
-                        ),
-                        stop_checker=self._check_stop,
-                    )
-                    self._check_stop()
-                    self._emit_log("info", "anchor_click_after_fill", run.id, bundle.slot.slot_id)
-                    self.fill_automation.perform_click(bundle.positions.anchor_x, bundle.positions.anchor_y)
-                slot_result.fill_status = "success"
-                slot_result.fill_message = "fill_completed"
-                slot_result.fill_finished_at = utc_now_iso()
-                run.successful_fills += 1
-                self._emit_log("info", "fill_completed", run.id, bundle.slot.slot_id)
-            except ExecutionCancelled:
-                raise
-            except Exception as exc:
-                slot_result.fill_status = "failed"
-                slot_result.fill_message = str(exc)
-                slot_result.fill_finished_at = utc_now_iso()
-                run.failed_fills += 1
-                self._emit_log("error", str(exc), run.id, bundle.slot.slot_id)
-            finally:
-                self._emit_run(run)
+                self._check_stop()
+                self.fill_automation.fill_field(
+                    bundle.positions.password_field_x,
+                    bundle.positions.password_field_y,
+                    bundle.credential.pw,
+                    "password",
+                    log_callback=lambda message, run_id=run.id, slot_id=bundle.slot.slot_id: self._emit_log(
+                        "info",
+                        message,
+                        run_id,
+                        slot_id,
+                    ),
+                    stop_checker=self._check_stop,
+                )
+                self._check_stop()
+                self._emit_log("info", "anchor_click_after_fill", run.id, bundle.slot.slot_id)
+                self.fill_automation.perform_click(bundle.positions.anchor_x, bundle.positions.anchor_y)
+            slot_result.fill_status = "success"
+            slot_result.fill_message = "fill_completed"
+            slot_result.fill_finished_at = utc_now_iso()
+            run.successful_fills += 1
+            self._emit_log("info", "fill_completed", run.id, bundle.slot.slot_id)
+        except ExecutionCancelled:
+            raise
+        except Exception as exc:
+            slot_result.fill_status = "failed"
+            slot_result.fill_message = str(exc)
+            slot_result.fill_finished_at = utc_now_iso()
+            run.failed_fills += 1
+            self._emit_log("error", str(exc), run.id, bundle.slot.slot_id)
+        finally:
+            self._emit_run(run)
 
     def _run_login_stage(self, run: ExecutionRun, request: ExecutionRequest) -> None:
         self.activity_callback(True)
@@ -512,13 +517,26 @@ class NightlyExecutionEngine:
         target_unix: float,
         snapshot: TimeReferenceSnapshot,
     ) -> None:
+        next_countdown_update = 0.0
         while True:
             remaining_seconds = target_unix - snapshot.estimated_unix_now()
             if remaining_seconds <= 0:
                 return
             self._check_stop()
-            self.countdown_callback(format_seconds_as_timedelta(remaining_seconds))
-            self._sleep(0.02)
+            now_monotonic = time.monotonic()
+            if now_monotonic >= next_countdown_update:
+                self.countdown_callback(format_seconds_as_timedelta(remaining_seconds))
+                next_countdown_update = now_monotonic + self.COUNTDOWN_UPDATE_INTERVAL_SECONDS
+
+            if remaining_seconds <= self.WAIT_SPIN_THRESHOLD_SECONDS and self._sleep is time.sleep:
+                continue
+            if remaining_seconds > 0.25:
+                sleep_seconds = min(self.WAIT_COARSE_SLEEP_SECONDS, remaining_seconds - 0.20)
+            elif remaining_seconds > 0.03:
+                sleep_seconds = min(self.WAIT_FINE_SLEEP_SECONDS, remaining_seconds / 2)
+            else:
+                sleep_seconds = min(self.WAIT_FINAL_SLEEP_SECONDS, remaining_seconds)
+            self._sleep(max(0.0, sleep_seconds))
 
     def _check_stop(self) -> None:
         if self.stop_event.is_set():
